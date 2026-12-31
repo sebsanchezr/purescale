@@ -3,11 +3,12 @@
  *
  * Every application is forwarded into August OS (owns the funnel_applications
  * table and the agency_ads_review workflow, see AUGUST_OS_V4_1_MASTER.md wave 6)
- * so a human reviews qualified applications before the call is booked. That
- * forward is fire-and-forget: if the OS is down, unreachable, or the shared
- * secret is not set yet, the applicant still gets a success response and the
- * submission still lands in the logs. Losing a lead to a webhook outage is
- * worse than double-handling one that arrives twice.
+ * so a human reviews qualified applications before the call is booked. The
+ * forward is awaited so the serverless function cannot stop before the OS
+ * request finishes. If the OS is down, unreachable, or the shared secret is
+ * not set yet, the applicant still gets a success response and the submission
+ * still lands in the logs. Losing a lead to a webhook outage is worse than
+ * double-handling one that arrives twice.
  */
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -124,7 +125,7 @@ export async function POST(request: NextRequest) {
       })
     }
 
-    void notifyOs({
+    await notifyOs({
       source: 'purescale_trial',
       name,
       email,
